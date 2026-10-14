@@ -18,12 +18,26 @@ When triggered, the workflow will:
 
 ## Setup Requirements
 
-Before the workflow can publish to NuGet.org, you need to add your NuGet API key as a repository secret:
+The workflow uses [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) with GitHub OIDC, so no long-lived API key is stored.
 
-1. Go to https://www.nuget.org/account/apikeys
-2. Create a new API key with "Push" permission for the `OpenGIS.Utils` package
-3. In your GitHub repository, go to Settings → Secrets and variables → Actions
-4. Create a new repository secret named `NUGET_API_KEY` with your API key value
+### 1. Configure a trusted publishing policy on NuGet.org
+
+1. Sign in to https://www.nuget.org/
+2. Click your username and select **Trusted Publishing**
+3. Add a new policy with:
+   - **Repository Owner:** `znlgis`
+   - **Repository:** `opengis-utils-for-net`
+   - **Workflow File:** `publish-nuget.yml` (file name only, no `.github/workflows/` path)
+   - **Environment:** leave empty (the workflow does not use a GitHub environment)
+
+> Note: On private repositories the policy can be temporarily active for 7 days; it becomes permanent after the first successful publish. If it expires, restart the 7-day window from the same page.
+
+### 2. Add the `NUGET_USER` secret on GitHub
+
+1. In your GitHub repository, go to Settings → Secrets and variables → Actions
+2. Create a new repository secret named `NUGET_USER` with your **nuget.org username (profile name)** — not your email address
+
+The OIDC token is exchanged for a short-lived API key (valid 1 hour) by the `NuGet/login@v1` step immediately before pushing, so the old `NUGET_API_KEY` secret is no longer needed and can be deleted.
 
 ## Creating a Release
 
@@ -49,9 +63,10 @@ Tags must follow the format `v*.*.*` where each `*` is a number (Semantic Versio
 
 You can monitor the workflow execution in the "Actions" tab of your GitHub repository. If the workflow fails:
 1. Check the workflow logs for error details
-2. Verify that the `NUGET_API_KEY` secret is set correctly
-3. Ensure tests are passing
-4. Check that the version number is valid
+2. Verify the trusted publishing policy on NuGet.org matches this repository and `publish-nuget.yml`
+3. Verify the `NUGET_USER` secret is set to your nuget.org profile name
+4. Ensure tests are passing
+5. Check that the version number is valid
 
 ## Manual Publishing (Alternative)
 
